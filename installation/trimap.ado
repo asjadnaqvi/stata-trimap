@@ -1,7 +1,9 @@
-*! trimap v1.0 (12 Sep 2024)
+*! trimap v1.2 (29 Nov 2026)
 *! Asjad Naqvi (asjadnaqvi@gmail.com)
 
 
+* v1.2 (29 Nov 2026) : Correct triangle assignment and zoom padding.
+* v1.1 (10 Mar 2025) : Fixed normalization. Better geoplot passthrus
 * v1.0 (28 Sep 2024) : Beta release
 
 
@@ -14,9 +16,9 @@ program trimap, sortpreserve
 		[ msize(string) malpha(real 90) MLColor(string) MLWIDth(string) MColor(string) MSYMbol(string) TICKSize(string) LABColor(string) ]	///
 		[ LEGLColor(string) LEGLwidth(string) ] ///
 		[ colorR(string) colorL(string) colorB(string)  ] ///
-		[ fill points lines labels geo(string) geopost(string) 	 ]	///
+		[ NOFILL points lines labels geo(string) geopost(string) 	 ]	///
 		[ MLABel(varlist max=1) MLABSize(string) MLABColor(string) MLABPOSition(string) NORMalize(string) ] ///
-		[ zoom xscale(real 50) yscale(real 100) * ]
+		[ zoom xscale(real 50) yscale(real 100) scale pad(real 5) * ]
 	
 	
 	
@@ -60,27 +62,28 @@ preserve
 	ren `1' _R
 	ren `2' _L
 	ren `3' _B	
+	recast double _R _L _B
 	
 	// run checks
 	
-	egen _check = rowtotal(_R _L _B)
+	egen double _total = rowtotal(_R _L _B)
 	
 	if "`normalize'" == "1" {
-		replace _R = _R / _check		
-		replace _L = _L / _check
-		replace _B = _B / _check
+		replace _R = _R / _total		
+		replace _L = _L / _total
+		replace _B = _B / _total
 		local normlvl = 1
 		
 	}
 	else if "`normalize'" == "100"  { // default
-		replace _R = (_R / _check) * 100
-		replace _L = (_L / _check) * 100
-		replace _B = (_B / _check) * 100		
+		replace _R = (_R / _total) 
+		replace _L = (_L / _total) 
+		replace _B = (_B / _total)	
 		local normlvl = 100
 		
 	}
 	else {
-		summ _check, meanonly
+		summ _total, meanonly
 		
 		if round(`r(max)') == 1 {
 			noisily display in yellow "Normalization of 1 assumed."
@@ -96,21 +99,18 @@ preserve
 		}
 		
 		
-		replace _L = _L / `normlvl'
-		replace _R = _R / `normlvl'
-		replace _B = _B / `normlvl'
+		// Correct rounding in near-unit totals stored as floats.
+		replace _L = _L / cond(abs(_total - `normlvl') <= `normlvl' * 1e-6, _total, `normlvl')
+		replace _R = _R / cond(abs(_total - `normlvl') <= `normlvl' * 1e-6, _total, `normlvl')
+		replace _B = _B / cond(abs(_total - `normlvl') <= `normlvl' * 1e-6, _total, `normlvl')
 		
 	}
 	
-	drop _check
+	drop _total
 	
-	if "`format'" == "" {
-		if `normlvl' == 1 	local format  %5.2f 
-		if `normlvl' == 100 local format  %6.0f 
-	} 	
+	if "`format'" == ""  local format  %6.2f 
 	
 
-	
 	local mymax = 1
 	local mymin = 0
 	
@@ -122,12 +122,13 @@ preserve
 			summ `x', meanonly
 			
 			if `mymin' < `r(min)' {
-				local mymin = (floor(`r(min)' * 100) / 100)
+				local mymin = r(min)
 				local myvar `x'
 			}
-			
 			local ++i
 		}
+		
+		local mymin = max(0, `mymin' * (1 - (`pad' / 100))) // pad
 		
 		// normalize
 		local others "_R _L _B" 
@@ -141,9 +142,11 @@ preserve
 			summ `x', meanonly
 			
 			if `mymax' > `r(min)' {
-				local mymax = (floor(`r(min)' * 100) / 100)
+				local mymax = `r(min)'
 			}
 		}
+		
+		local mymax = max(0, `mymax' * (1 - (`pad' / 100))) // pad
 		
 		local mymax = 1 - `mymax'
 		
@@ -204,10 +207,9 @@ preserve
 			gen double A2 = abs((`x1'*(_ytr - `y2') + _xtr*(`y2' - `y1') + `x1'*(`y1' - _ytr)) ) if missing(tri_id)
 			gen double A3 = abs((`x1'*(`y1' - _ytr) + `x2'*(_ytr - `y1') + _xtr*(`y1' - `y1')) ) if missing(tri_id)
 				
-			gen double temp_`id' = round((A1+A2+A3) * 10) / 10
-			replace tri_id = `id' if missing(tri_id) & temp_`id'==1
+			replace tri_id = `id' if missing(tri_id) & abs(A1+A2+A3-1) <= 1e-10
 				
-			cap drop A1 A2 A3 temp_`id'		
+			drop A1 A2 A3		
 			
 	
 			local ++j
@@ -245,14 +247,19 @@ preserve
 			gen double A2 = abs((`x1'*(_ytr - `y2') + _xtr*(`y2' - `y1') + `x2'*(`y1' - _ytr)) ) if missing(tri_id)
 			gen double A3 = abs((`x1'*(`y1' - _ytr) + `x2'*(_ytr - `y1') + _xtr*(`y1' - `y1')) ) if missing(tri_id)
 						
-			gen double temp_`id' = round((A1+A2+A3) * 10) / 10
-			replace tri_id = `id' if missing(tri_id) & temp_`id'==1
-			cap drop A1 A2 A3 temp_`id'		
+			replace tri_id = `id' if missing(tri_id) & abs(A1+A2+A3-1) <= 1e-10
+			drop A1 A2 A3		
 
 			local ++j
 			local ++counter
 		}
 	}			
+
+	count if missing(tri_id)
+	if r(N) {
+		noisily display as error "Unable to assign " r(N) " observation(s) to a triangle; check that components are nonnegative and have positive, properly normalized totals."
+		exit 459
+	}
 		
 		
 		
@@ -306,12 +313,12 @@ restore
 	
 	preserve
 		
-		if "`points'" == "" & "`fill'" =="" local points points
+		if "`points'" == "" local points points
 		
-		ternary `varlist', cuts(`cuts') mcolor(`mcolor') malpha(`malpha') msize(`msize') `fill' `zoom' `points' `lines' `labels' colorB(`colorB') colorR(`colorR') colorL(`colorL') ///
+		ternary `varlist' if `touse', cuts(`cuts') mcolor(`mcolor') malpha(`malpha') msize(`msize') `nofill' `zoom' `points' `lines' `labels' colorB(`colorB') colorR(`colorR') colorL(`colorL') ///
 		fxsize(`xscale') fysize(`yscale') lcolor(`leglcolor') lwidth(`leglwidth') msymbol(`msymbol') ticksize(`ticksize') mlcolor(`mlcolor') mlwidth(`mlwidth') labcolor(`labcolor')  ///
 		mlabel(`mlabel') mlabcolor(`mlabcolor') mlabsize(`mlabsize') mlabpos(`mlabposition') normalize(`normalize') format(`format') ///
-		name(_legend, replace) nodraw
+		name(_legend, replace) nodraw `scale' pad(`pad')
 		
 	restore		
 	

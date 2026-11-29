@@ -1,4 +1,4 @@
-v 1.0
+v 1.2
 d 'TRIMAP': A Stata package for trivariate plots
 d Asjad Naqvi
 d asjadnaqvi@gmail.com

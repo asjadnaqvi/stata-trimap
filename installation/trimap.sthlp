@@ -1,7 +1,7 @@
 {smcl}
-{* 12Sep2024}{...}
+{* 29Nov2026}{...}
 {hi:help trimap}{...}
-{right:{browse "https://github.com/asjadnaqvi/stata-trimap":trimap v1.1 (GitHub)}}
+{right:{browse "https://github.com/asjadnaqvi/stata-trimap":trimap v1.2 (GitHub)}}
 
 {hline}
 
@@ -14,9 +14,9 @@ All {stata help ternary:ternary} customization options can be used to generate t
 {marker syntax}{title:Syntax}
 
 {p 8 15 2}
-{cmd:trimap} {it:varL varR varB} {ifin}, 
+{cmd:trimap} {it:varR varL varB} {ifin}, 
                 {cmd:[} {cmd:frame}({it:frame name}) {cmd:cuts}({it:num}) {cmdab:norm:alize}({it:1}|{it:100}) {cmd:geo}({it:layers}) {cmd:geopost}({it:options})  
-                  {cmd:zoom} {cmd:fill} {cmd:points} {cmd:lines} {cmd:labels} {cmd:colorL}({it:str}) {cmd:colorR}({it:str}) {cmd:colorB}({it:str})
+                  {cmd:zoom} {cmd:nofill} {cmd:points} {cmd:lines} {cmd:labels} {cmd:colorL}({it:str}) {cmd:colorR}({it:str}) {cmd:colorB}({it:str})
                   {cmdab:lw:idth}({it:str}) {cmd:msize}({it:str}) {cmd:malpha}({it:num}) {cmdab:mc:olor}({it:str}) {cmdab:mlc:olor}({it:str}) {cmdab:mlw:idth}({it:str}) 
                   {cmdab:leglw:idth}({it:str}) {cmdab:leglc:olor}({it:str}) {cmdab:mlab:el}({it:var}) {cmdab:mlabs:ize}({it:str}) {cmdab:mlabc:olor}({it:str})  {cmdab:mlabpos:ition}({it:str})  
                   {cmd:xscale}({it:num}) {cmd:yscale}({it:num}) *                                  
@@ -29,11 +29,13 @@ The options are described as follows:
 {synopthdr}
 {synoptline}
 
-{p2coldent : {opt trimap varL varR varB}}The order of the variables is {it:Left}, {it:Right} and {it:Bottom}.{p_end}
+{p2coldent : {opt trimap varR varL varB}}The order of the variables is {it:Right}, {it:Left} and {it:Bottom}.{p_end}
 
 {p2coldent : {opt frame(str)}}Define the frame in which the primary data exists. If no option is specified, then the current active frame is used.{p_end}
 
 {p2coldent : {opt cuts(num)}}Total number of evenly-spaced segments in the triangle. Default is {opt cuts(5)}.{p_end}
+
+{p 4 4 2}Observations exactly on a shared cut are assigned to the first matching triangle, with upward triangles checked before downward triangles. Use {cmd:ternary} v1.4 or newer for matching point colors.{p_end}
 
 {p2coldent : {opt zoom}}Zoom into the data based on the data min/max extents. Use this option if the data points are clustered in a part of the triangle.{p_end}
 
@@ -51,9 +53,9 @@ If this is not specified, the program will auto-detect the normalization level.{
 
 {p 4 4 2}{it:{ul:Colors}}
 
-{p2coldent : {opt fill}}Add graduated colors to the legend triangles. See color options below.{p_end}
+{p2coldent : {opt nofill}}Remove graduated colors from the legend triangles. See color options below.{p_end}
 
-{p2coldent : {opt points}}Add graduated colors to the points defined by the triangle they are in. Note that while both {opt fill} and {opt points} can be simultanously used,
+{p2coldent : {opt points}}Add graduated colors to the points defined by the triangle they are in. Note that while filled triangles and {opt points} can be simultaneously used,
 but it will create a hollow marker illusion where only marker outlines are visible. So avoid this. Broadly, just using {opt points} renders faster since not all triangles contain points.
 Point markers and outcomes can also be customized. See below.{p_end}
 
@@ -132,8 +134,8 @@ See {browse "https://github.com/asjadnaqvi/stata-trimap":GitHub}.
 
 {title:Package details}
 
-Version      : {bf:trimap} v1.1
-This release : 12 Sep 2024
+Version      : {bf:trimap} v1.2
+This release : 29 Nov 2026
 First release: 28 Aug 2024
 Repository   : {browse "https://github.com/asjadnaqvi/stata-trimap":GitHub}
 Keywords     : Stata, graph, ternary, triplot, trimap, tri-variate map
